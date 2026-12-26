@@ -203,14 +203,26 @@ od_aggregate = function(od,
   odf = sf::st_drop_geometry(od)
   odf$o_disagg = od[[1]]
   odf$d_disagg = od[[2]]
-  odf[[1]] = sf::st_join(o, aggzones[1])[[1]]
-  odf[[2]] = sf::st_join(d, aggzones[1])[[1]]
+  odf[[1]] = od_join_aggzones(o, aggzones, "origin")
+  odf[[2]] = od_join_aggzones(d, aggzones, "destination")
 
   numeric_columns = sapply(odf, is.numeric)
 
   oda = stats::aggregate(odf[numeric_columns], list(odf[[1]], odf[[2]]), FUN)
 
   od_new_sf = od_to_sf(oda, z = aggzones)
+}
+
+od_join_aggzones = function(points, aggzones, endpoint) {
+  joined = sf::st_join(points, aggzones[1])
+  if (nrow(joined) != nrow(points)) {
+    stop(
+      "Multiple aggzones intersect with ", endpoint,
+      " points; ensure aggzones do not overlap",
+      call. = FALSE
+    )
+  }
+  joined[[1]]
 }
 
 #' @export
